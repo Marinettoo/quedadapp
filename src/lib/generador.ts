@@ -13,8 +13,10 @@ export type GrupoGen = {
   ids: string[];
 };
 
+export type Formato = "TRIANGULAR" | "DOS_EQUIPOS" | "FUTBOL_11";
+
 export type ResultadoGeneracion = {
-  formato: "TRIANGULAR" | "DOS_EQUIPOS";
+  formato: Formato;
   equipos: JugadorGen[][];
   listaEspera: JugadorGen[];
   // números de equipo (1, 2 o 3) que se han quedado sin portero porque
@@ -24,8 +26,6 @@ export type ResultadoGeneracion = {
   // en ningún equipo; sus miembros se repartieron como jugadores sueltos.
   gruposRotos: JugadorGen[][];
 };
-
-const MINIMO_TRIANGULAR = 21;
 
 /**
  * Agrupa a los jugadores en "unidades": los grupos que caben (2+ miembros
@@ -156,48 +156,63 @@ function repartirConPorterosYGrupos(
   return { equipos, equiposSinPortero, gruposRotos };
 }
 
+// Antes el formato se adivinaba solo a partir de cuántos había
+// apuntados (≥21 → triangular, si no → 2 equipos). Con fútbol 11 esa
+// adivinanza deja de servir: 22 apuntados podían ser un triangular o un
+// fútbol 11, y no hay forma de saber cuál se quería. Por eso ahora el
+// formato lo elige quien genera los equipos, cada vez.
+export class ErrorGeneracion extends Error {}
+
 /**
  * jugadores debe venir ordenado por orden de apuntado (primero en
- * apuntarse, primero en la lista), para que la lista de espera en
- * "2 equipos" respete quién llegó antes. grupos son grupos de amigos que
- * se intentan mantener juntos (ver GrupoGen).
+ * apuntarse, primero en la lista), para que la lista de espera respete
+ * quién llegó antes. grupos son grupos de amigos que se intentan
+ * mantener juntos (ver GrupoGen).
  */
 export function generarEquipos(
   jugadores: JugadorGen[],
   grupos: GrupoGen[] = [],
+  formato: Formato,
 ): ResultadoGeneracion {
   const total = jugadores.length;
 
-  if (total >= MINIMO_TRIANGULAR) {
+  if (formato === "TRIANGULAR") {
     const { equipos, equiposSinPortero, gruposRotos } = repartirConPorterosYGrupos(
       jugadores,
       3,
       grupos,
     );
-    return {
-      formato: "TRIANGULAR",
-      equipos,
-      listaEspera: [],
-      equiposSinPortero,
-      gruposRotos,
-    };
+    return { formato, equipos, listaEspera: [], equiposSinPortero, gruposRotos };
   }
 
-  const objetivo = total <= 15 ? 14 : 16;
-  const enJuego = jugadores.slice(0, Math.min(total, objetivo));
-  const listaEspera = jugadores.slice(objetivo);
+  if (formato === "DOS_EQUIPOS") {
+    const objetivo = total <= 15 ? 14 : 16;
+    const enJuego = jugadores.slice(0, Math.min(total, objetivo));
+    const listaEspera = jugadores.slice(objetivo);
+    const { equipos, equiposSinPortero, gruposRotos } = repartirConPorterosYGrupos(
+      enJuego,
+      2,
+      grupos,
+    );
+    return { formato, equipos, listaEspera, equiposSinPortero, gruposRotos };
+  }
 
+  // FUTBOL_11: dos equipos de 11 (22 en total). Si sobran, los
+  // primeros 22 en apuntarse juegan y el resto va a lista de espera. Si
+  // no llegan a 22 pero el número es par, se generan dos equipos
+  // iguales más pequeños; si es impar, no se generan equipos (no hay
+  // forma de repartir en dos equipos iguales) y se avisa.
+  const enJuego = jugadores.slice(0, Math.min(total, 22));
+  const listaEspera = jugadores.slice(22);
+  if (enJuego.length % 2 !== 0) {
+    throw new ErrorGeneracion(
+      `El número de apuntados para fútbol 11 (${enJuego.length}) no es par: no se pueden formar dos equipos iguales. Hace falta uno más o uno menos.`,
+    );
+  }
   const { equipos, equiposSinPortero, gruposRotos } = repartirConPorterosYGrupos(
     enJuego,
     2,
     grupos,
   );
-
-  return {
-    formato: "DOS_EQUIPOS",
-    equipos,
-    listaEspera,
-    equiposSinPortero,
-    gruposRotos,
-  };
+  return { formato, equipos, listaEspera, equiposSinPortero, gruposRotos };
 }

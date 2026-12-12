@@ -12,7 +12,7 @@ import {
 } from "../apuestasActions";
 import styles from "./page.module.css";
 
-type Formato = "TRIANGULAR" | "DOS_EQUIPOS";
+type Formato = "TRIANGULAR" | "DOS_EQUIPOS" | "FUTBOL_11";
 
 const OPCIONES_DOS_EQUIPOS = [
   { valor: "EQUIPO1", etiqueta: "Victoria Equipo 1" },

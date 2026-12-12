@@ -25,7 +25,7 @@ async function exigirEncargadoOAdmin(partidoId: string) {
   return { usuario, partido };
 }
 
-function numEquiposDe(formato: "TRIANGULAR" | "DOS_EQUIPOS") {
+function numEquiposDe(formato: "TRIANGULAR" | "DOS_EQUIPOS" | "FUTBOL_11") {
   return formato === "TRIANGULAR" ? 3 : 2;
 }
 

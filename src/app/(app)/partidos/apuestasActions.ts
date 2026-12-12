@@ -11,13 +11,13 @@ const CUOTA_FIJA = 0.2;
 // En 2 equipos se puede empatar; en triangular siempre hay un 1º en la
 // miniliga (los enfrentamientos se deciden con gol de oro si hace falta),
 // así que no hay opción de empate.
-function respuestasValidas(formato: "TRIANGULAR" | "DOS_EQUIPOS"): readonly string[] {
+function respuestasValidas(formato: "TRIANGULAR" | "DOS_EQUIPOS" | "FUTBOL_11"): readonly string[] {
   return formato === "TRIANGULAR"
     ? (["EQUIPO1", "EQUIPO2", "EQUIPO3"] as const)
     : (["EQUIPO1", "EMPATE", "EQUIPO2"] as const);
 }
 
-function esRespuestaValida(valor: string, formato: "TRIANGULAR" | "DOS_EQUIPOS"): boolean {
+function esRespuestaValida(valor: string, formato: "TRIANGULAR" | "DOS_EQUIPOS" | "FUTBOL_11"): boolean {
   return respuestasValidas(formato).includes(valor);
 }
 

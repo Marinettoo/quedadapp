@@ -74,12 +74,12 @@ export function calcularTabla(
 // del último partido en Inicio): no hace falta ver la tabla entera
 // para saber cómo quedó.
 export function resumenResultado(
-  formato: "TRIANGULAR" | "DOS_EQUIPOS",
+  formato: "TRIANGULAR" | "DOS_EQUIPOS" | "FUTBOL_11",
   enfrentamientos: EnfrentamientoGen[],
 ): string {
   if (enfrentamientos.length === 0) return "Sin resultado registrado";
 
-  if (formato === "DOS_EQUIPOS") {
+  if (formato === "DOS_EQUIPOS" || formato === "FUTBOL_11") {
     const r = enfrentamientos[0];
     return `Equipo 1 ${r.golesLocal} - ${r.golesVisitante} Equipo 2`;
   }

@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { obtenerUsuarioSesion } from "@/lib/auth";
 import { promediosEstrellas } from "@/lib/valoraciones";
-import { generarEquipos, type JugadorGen, type GrupoGen } from "@/lib/generador";
+import { generarEquipos, type JugadorGen, type GrupoGen, type Formato } from "@/lib/generador";
 import { crearNotificacion } from "@/lib/notificaciones";
+
+const FORMATOS_VALIDOS: Formato[] = ["TRIANGULAR", "DOS_EQUIPOS", "FUTBOL_11"];
 
 export async function generarEquiposPartido(formData: FormData) {
   const usuario = await obtenerUsuarioSesion();
@@ -14,6 +16,12 @@ export async function generarEquiposPartido(formData: FormData) {
   }
 
   const partidoId = String(formData.get("partidoId"));
+  const formatoPedido = String(formData.get("formato"));
+  if (!FORMATOS_VALIDOS.includes(formatoPedido as Formato)) {
+    throw new Error("Elige un formato para generar los equipos.");
+  }
+  const formato = formatoPedido as Formato;
+
   const partido = await prisma.partido.findUnique({ where: { id: partidoId } });
   if (!partido) {
     throw new Error("El partido no existe.");
@@ -73,7 +81,7 @@ export async function generarEquiposPartido(formData: FormData) {
     ids: g.miembros.map((m) => m.usuarioId ?? m.invitadoId!),
   }));
 
-  const resultado = generarEquipos(jugadores, grupales);
+  const resultado = generarEquipos(jugadores, grupales, formato);
 
   function datosAsignacion(j: JugadorGen, equipo: number) {
     return {

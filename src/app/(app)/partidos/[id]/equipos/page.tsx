@@ -20,6 +20,7 @@ export const instant = false;
 const FORMATOS: Record<string, string> = {
   TRIANGULAR: "Triangular (3 equipos)",
   DOS_EQUIPOS: "2 equipos",
+  FUTBOL_11: "Fútbol 11 (2 equipos de 11)",
 };
 
 function formatearFecha(fecha: Date) {
@@ -102,6 +103,13 @@ export default async function EquiposPartido({
 
   const puedeGenerar = usuario.rol === "ADMIN" || partido.encargadoId === usuario.id;
   const generacion = partido.generacion;
+
+  // El formato ya no se adivina solo (22 apuntados podían ser un
+  // triangular o un fútbol 11): lo elige quien genera. Esto solo
+  // precarga una sugerencia razonable según cuántos hay apuntados.
+  const totalApuntados =
+    partido.asistencias.filter((a) => !a.cancelado).length + partido.invitados.length;
+  const formatoSugerido = totalApuntados >= 21 ? "TRIANGULAR" : "DOS_EQUIPOS";
 
   const ultimoCambioAsistencia = partido.asistencias.reduce<Date | null>((max, a) => {
     const cambio = a.canceladoEn ?? a.apuntadoEn;
@@ -315,13 +323,17 @@ export default async function EquiposPartido({
               Los apuntados han cambiado desde que se generaron los equipos. Puedes regenerarlos.
             </p>
           )}
-          <AccionBoton
-            accion={generarEquiposPartido}
-            campos={{ partidoId: partido.id }}
-            className={styles.generar}
-          >
-            {generacion ? "Regenerar equipos" : "Generar equipos"}
-          </AccionBoton>
+          <form action={generarEquiposPartido} className={styles.resultadoForm}>
+            <input type="hidden" name="partidoId" value={partido.id} />
+            <select name="formato" defaultValue={formatoSugerido} required>
+              <option value="TRIANGULAR">{FORMATOS.TRIANGULAR}</option>
+              <option value="DOS_EQUIPOS">{FORMATOS.DOS_EQUIPOS}</option>
+              <option value="FUTBOL_11">{FORMATOS.FUTBOL_11}</option>
+            </select>
+            <button type="submit" className={styles.generar}>
+              {generacion ? "Regenerar equipos" : "Generar equipos"}
+            </button>
+          </form>
         </section>
       )}
 

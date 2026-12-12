@@ -271,6 +271,7 @@ model Valoracion {
 enum Formato {
   TRIANGULAR
   DOS_EQUIPOS
+  FUTBOL_11
 }
 
 model GeneracionEquipos {
